@@ -15,16 +15,23 @@ Tick as many as you like — no Ctrl+click required.
 
 ### Headline translation
 Each selected edition shows an **EN** button. Click it to translate that edition's
-headlines to English using Google Translate. The button turns blue when active.
-Only the headlines on screen are translated (a story's other sources are
-translated when you open its Sources panel), at most four requests at a time.
-Translations are kept in the browser's local storage, so reloads and other tabs
-reuse them. If Google refuses a request (rate limit), translation pauses for
-30 minutes and headlines show in their original language.
+headlines to English. The button turns blue when active.
 
-Translation requests go from your browser to Google, so they count against your
-own IP. Earlier versions translated every headline and source in one burst
-(~1,700 requests per edition), which got the IP flagged for "unusual traffic".
+- **Greek, Lithuanian, Russian, Ukrainian, German and French** editions are
+  translated by dedicated OPUS-MT translation APIs, called from the NewsMap
+  server (`translate-server.js`), batched and cached. The browser never talks to
+  Google for these.
+- **Other languages** fall back to Google Translate from the browser, throttled:
+  visible headlines only, 4 requests at a time, and a 30-minute pause if Google
+  refuses.
+- Clicking a translated headline opens the article through Google Translate's
+  page proxy as an English page. The server first resolves the Google News link
+  to the publisher's URL (Translate can't follow Google News redirects).
+- Translations are kept in the browser's local storage. A story's other sources
+  are translated when you open its Sources panel.
+
+Server configuration: `TRANSLATE_API_KEY` (bearer key for the translation APIs).
+Without it, the server-side languages stay untranslated.
 
 This is useful for editions in languages you don't read — for example the Greek
 (`Ελληνικά (Ελλάδα)`) or Japanese editions.
@@ -93,7 +100,7 @@ Key Source Files
 | `src/Components/Edition.jsx` | Per-edition treemap wrapper |
 | `src/Components/useCategoryItems.js` | Data fetching hook |
 | `src/sources/GoogleNewsRSS.js` | RSS fetch and parse |
-| `src/translate.js` | Headline translation (Google Translate; visible headlines only, 4 concurrent, localStorage cache, 30-min backoff on refusal) |
+| `src/translate.js` | Headline translation client: server API for el/lt/ru/uk/de/fr, throttled Google fallback |
 | `server.js` | Express server — static files + `/api` proxy |
 | `Dockerfile` | Multi-stage build |
 | `docker-compose.yaml` | Single-service compose |

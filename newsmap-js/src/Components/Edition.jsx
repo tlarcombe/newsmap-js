@@ -25,7 +25,7 @@ import { useCategoryItems } from './useCategoryItems.js';
  * @prop {string} imageURL
  * @prop {Source[]} sources
  * @prop {number} weight
- * @prop {boolean} [translate] true when the edition has EN translation on
+ * @prop {string} [translateLang] source language, set when the edition has EN translation on
  */
 
 /**

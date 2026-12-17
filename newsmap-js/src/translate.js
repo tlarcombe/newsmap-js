@@ -146,31 +146,101 @@ export function translateText(text) {
     return promise;
 }
 
+/*
+ * Languages with a dedicated translation API behind our own server
+ * (server.js -> translate-server.js). These never touch Google from the
+ * browser; other languages fall back to the throttled Google path above.
+ */
+const SERVER_LANGS = new Set(['el', 'lt', 'ru', 'uk', 'de', 'fr']);
+const SERVER_BATCH = 100;
+
+/**
+ * Language code of an edition id such as "GR_el" or "TW_zh-Hant".
+ * @param {string} edition
+ */
+export function editionLanguage(edition) {
+    return (edition.split('_')[1] || '').split('-')[0].toLowerCase();
+}
+
+/**
+ * Link that opens a Google News article as an English, Google-translated page.
+ * The server resolves the publisher URL first (Translate can't follow Google
+ * News redirects).
+ * @param {string} url
+ */
+export function translatedLink(url) {
+    return url && url.startsWith('https://news.google.com/')
+        ? '/translate-api/open?url=' + encodeURIComponent(url)
+        : url;
+}
+
+/**
+ * @param {string} lang
+ * @param {string[]} texts
+ */
+async function translateViaServer(lang, texts) {
+    for (let i = 0; i < texts.length; i += SERVER_BATCH) {
+        const batch = texts.slice(i, i + SERVER_BATCH);
+        try {
+            const r = await fetch('/translate-api/headlines', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lang, texts: batch }),
+            });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const { translations } = await r.json();
+            batch.forEach((t, j) => {
+                const tr = translations[j];
+                if (typeof tr === 'string' && tr) {
+                    cache.set(t, tr);
+                    outputs.add(tr);
+                }
+            });
+            scheduleSave();
+        } catch (e) {
+            console.warn('Headline translation failed:', e);
+            return;
+        }
+    }
+}
+
 /**
  * React hook: returns a lookup from original text to its translation for the
  * given texts. Untranslated texts are fetched in the background; the returned
  * function falls back to the original until a translation arrives.
  * @param {string[]} texts
  * @param {boolean} enabled
+ * @param {string} lang language of the texts (see editionLanguage)
  * @returns {(text: string) => string}
  */
-export function useTranslations(texts, enabled) {
+export function useTranslations(texts, enabled, lang) {
     const [, setVersion] = useState(0);
-    const key = enabled ? texts.join('\u0000') : '';
+    const [retry, setRetry] = useState(0);
+    const key = enabled ? lang + '\u0000' + texts.join('\u0000') : '';
+    const viaServer = SERVER_LANGS.has(lang);
 
     useEffect(() => {
-        if (!enabled || isCoolingDown()) return;
+        if (!enabled) return;
 
-        const missing = [...new Set(texts)].filter(t => t && !cache.has(t) && !outputs.has(t));
+        const missing = [...new Set(texts)].filter(t => t && t.trim() && !cache.has(t) && !outputs.has(t));
         if (missing.length === 0) return;
 
+        if (!viaServer && isCoolingDown()) {
+            // Try again once the Google pause is over.
+            const id = setTimeout(() => setRetry(v => v + 1), cooldownUntil() - Date.now() + 1000);
+            return () => clearTimeout(id);
+        }
+
         let live = true;
-        Promise.all(missing.map(translateText)).then(() => {
+        const work = viaServer
+            ? translateViaServer(lang, missing)
+            : Promise.all(missing.map(translateText));
+        work.then(() => {
             if (live) setVersion(v => v + 1);
         });
         return () => { live = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key]);
+    }, [key, retry]);
 
     return text => (enabled && cache.get(text)) || text;
 }

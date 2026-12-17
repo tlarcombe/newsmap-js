@@ -2,6 +2,7 @@ const express = require("express");
 const proxy = require("express-http-proxy");
 const cheerio = require("cheerio");
 const fs = require("fs");
+const { translateRouter } = require("./translate-server");
 
 const app = express();
 
@@ -41,6 +42,8 @@ app.get("/", function (req, res) {
 
   res.send($.html());
 });
+
+app.use("/translate-api", translateRouter);
 
 app.use(express.static("static"));
 

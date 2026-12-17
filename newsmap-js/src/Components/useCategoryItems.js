@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { getNews } from '../sources/GoogleNewsRSS.js';
-import { useTranslations } from '../translate.js';
+import { editionLanguage, translatedLink, useTranslations } from '../translate.js';
 import { ucfirst } from '../util.js';
 import { SearchContext } from '../SearchContext.js';
 import { isSearchMatching } from '../isSearchMatching.js';
@@ -168,7 +168,8 @@ export function useCategoryItems(categories, refreshTime, edition, itemsPerCateg
     // on demand by SourcesModal.
     // Article.jsx displays the first source's title, so translate that too.
     const visibleTitles = items.flatMap(c => c.articles.flatMap(a => [a.title, a.sources[0]?.title]));
-    const tr = useTranslations(visibleTitles, translate);
+    const lang = editionLanguage(edition);
+    const tr = useTranslations(visibleTitles, translate, lang);
 
     if (!translate) {
         return items;
@@ -179,8 +180,9 @@ export function useCategoryItems(categories, refreshTime, edition, itemsPerCateg
         articles: c.articles.map(a => ({
             ...a,
             title: tr(a.title),
+            url: translatedLink(a.url),
             sources: a.sources.map((s, i) => i === 0 ? { ...s, title: tr(s.title) } : s),
-            translate: true,
+            translateLang: lang,
         })),
     }));
 }

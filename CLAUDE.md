@@ -28,14 +28,15 @@ Key source files:
 | `src/Components/Edition.jsx` | Per-edition treemap wrapper |
 | `src/Components/useCategoryItems.js` | Data fetching hook |
 | `src/sources/GoogleNewsRSS.js` | RSS fetch and parse |
-| `src/translate.js` | Headline translation (Google Translate; visible headlines only, 4 concurrent, localStorage cache, 30-min backoff on refusal) |
+| `src/translate.js` | Headline translation client: server API for el/lt/ru/uk/de/fr, throttled Google fallback |
+| `translate-server.js` | `/translate-api/headlines` (OPUS-MT pair APIs, key from `TRANSLATE_API_KEY`) and `/translate-api/open` (Google News link → Google-Translated publisher page) |
 
 ---
 
 ## Customisations Over Upstream
 
 - **Multi-edition select** — searchable checkbox list of all 84 Google News editions
-- **Headline translation** — per-edition EN button, Google Translate from the visitor's browser. Keep it frugal: an unthrottled burst (~1,700 req/edition) got the home IP flagged by Google on 2026-12-17
+- **Headline translation** — per-edition EN button. el/lt/ru/uk/de/fr go via the server to the 4Square OPUS-MT pair APIs on eslogweb01 (`gren.4sqcapital.com` etc.); other languages use Google Translate from the visitor's browser. Keep it frugal: an unthrottled burst (~1,700 req/edition) got the home IP flagged by Google on 2026-12-17
 
 ---
 
@@ -70,6 +71,7 @@ docker compose up -d
 **Production (public):** denursrv01 (Hetzner, `ssh tlarcombe@178.105.81.121`)
 - App: `/opt/newsmap/app/newsmap-js`, cloned from GitHub, run as dedicated `newsmap` system user
 - Runs as systemd service `newsmap.service` (`node server.js`, `PORT=8040`), not Docker
+- `TRANSLATE_API_KEY` comes from `/etc/newsmap.env` (root, 600) via drop-in `/etc/systemd/system/newsmap.service.d/translate.conf`. Same key as the Translate_Pairs containers on eslogweb01
 - Apache2 reverse-proxies `newsmap.larcombe.tech` (port 80/443) → `127.0.0.1:8040`; vhost at `/etc/apache2/sites-available/newsmap.larcombe.tech*.conf`
 - TLS via Let's Encrypt (`certbot --apache`), auto-renews
 - **Deploy via GitHub** (never push files directly):
