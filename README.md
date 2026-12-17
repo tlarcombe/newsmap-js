@@ -16,8 +16,15 @@ Tick as many as you like — no Ctrl+click required.
 ### Headline translation
 Each selected edition shows an **EN** button. Click it to translate that edition's
 headlines to English using Google Translate. The button turns blue when active.
-Translations are cached for the session. Toggling translation on or off forces
-a fresh fetch of that edition's news.
+Only the headlines on screen are translated (a story's other sources are
+translated when you open its Sources panel), at most four requests at a time.
+Translations are kept in the browser's local storage, so reloads and other tabs
+reuse them. If Google refuses a request (rate limit), translation pauses for
+30 minutes and headlines show in their original language.
+
+Translation requests go from your browser to Google, so they count against your
+own IP. Earlier versions translated every headline and source in one burst
+(~1,700 requests per edition), which got the IP flagged for "unusual traffic".
 
 This is useful for editions in languages you don't read — for example the Greek
 (`Ελληνικά (Ελλάδα)`) or Japanese editions.
@@ -86,7 +93,7 @@ Key Source Files
 | `src/Components/Edition.jsx` | Per-edition treemap wrapper |
 | `src/Components/useCategoryItems.js` | Data fetching hook |
 | `src/sources/GoogleNewsRSS.js` | RSS fetch and parse |
-| `src/translate.js` | Headline translation (Google Translate, session-cached) |
+| `src/translate.js` | Headline translation (Google Translate; visible headlines only, 4 concurrent, localStorage cache, 30-min backoff on refusal) |
 | `server.js` | Express server — static files + `/api` proxy |
 | `Dockerfile` | Multi-stage build |
 | `docker-compose.yaml` | Single-service compose |

@@ -28,14 +28,14 @@ Key source files:
 | `src/Components/Edition.jsx` | Per-edition treemap wrapper |
 | `src/Components/useCategoryItems.js` | Data fetching hook |
 | `src/sources/GoogleNewsRSS.js` | RSS fetch and parse |
-| `src/translate.js` | Headline translation (Google Translate, session-cached) |
+| `src/translate.js` | Headline translation (Google Translate; visible headlines only, 4 concurrent, localStorage cache, 30-min backoff on refusal) |
 
 ---
 
 ## Customisations Over Upstream
 
 - **Multi-edition select** — searchable checkbox list of all 84 Google News editions
-- **Headline translation** — per-edition EN button, Google Translate, session-cached
+- **Headline translation** — per-edition EN button, Google Translate from the visitor's browser. Keep it frugal: an unthrottled burst (~1,700 req/edition) got the home IP flagged by Google on 2026-12-17
 
 ---
 

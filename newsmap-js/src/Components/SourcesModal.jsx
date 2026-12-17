@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useTranslations } from '../translate.js';
 
 /**
  * @param {object} props
@@ -13,6 +14,9 @@ export function SourcesModal({
 }) {
 
   const bodyRef = useRef(/** @type {HTMLDivElement?} */(null));
+
+  // Source titles are only translated when this modal is opened.
+  const tr = useTranslations(article.sources.map(s => s.title), !!article.translate);
 
   useEffect(() => {
     if (bodyRef.current) {
@@ -36,7 +40,7 @@ export function SourcesModal({
                 tabIndex={0}
               >
                 <section>
-                  <h1>{source.title}</h1>
+                  <h1>{tr(source.title)}</h1>
                   <p>{source.name}</p>
                 </section>
               </a>
