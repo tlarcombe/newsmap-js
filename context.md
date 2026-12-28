@@ -1,4 +1,4 @@
-# NewsMap — Claude Context
+# NewsMap —  Context
 
 Fork of [IJMacD/newsmap-js](https://github.com/IJMacD/newsmap-js).
 React + Vite frontend with an Express proxy for Google News RSS.
